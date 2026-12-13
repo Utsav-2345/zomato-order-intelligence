@@ -47,6 +47,26 @@ def assert_clean(df):
     assert df["order_ts"].between("2026-01-01", "2026-04-30 23:59").all(), "Invalid timestamp"
     assert pd.api.types.is_numeric_dtype(df["order_value_inr"]), "Basket value must be numeric"
 
+
+def iqr_fences(values):
+    q1, q3 = values.quantile([0.25, 0.75])
+    return q1 - 1.5 * (q3 - q1), q3 + 1.5 * (q3 - q1)
+
+
+def flag_outliers(train, test):
+    low, high = iqr_fences(train["order_value_inr"])
+    return tuple(frame.assign(is_value_outlier=(~frame["order_value_inr"].between(low, high)).astype(int))
+                 for frame in (train, test))
+
+
+def impute_train_test(train, test):
+    values = train[MISSING_NUMERIC].median().to_dict()
+    values["weather"] = train["weather"].mode().iloc[0]
+    outputs = tuple(frame.fillna(values) for frame in (train, test))
+    assert all(not frame.isna().any().any() for frame in outputs), "Imputation left missing data"
+    return outputs
+
+
 if __name__ == "__main__":
     raw = pd.read_csv("data/orders.csv", keep_default_na=False, na_values=[""])
     audit = []
