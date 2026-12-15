@@ -15,6 +15,12 @@ python -m scripts.partA_clean_and_audit
 
 See [the data audit](reports/partA_data_audit.md) for the cleaning counts, training summaries, and statistical tests.
 
+## ETA baseline
+
+Run `python -m scripts.partB_eta_baseline` after generating the splits.
+The baseline predicts the mean training ETA for every order and reports held-out RMSE in minutes.
+The shared feature code derives checkout-time predictors and keeps outcomes outside the input columns.
+
 ## Data dictionary
 
 All input files are synthetic and separate from any commercial dataset.
