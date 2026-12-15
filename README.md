@@ -1,3 +1,51 @@
 # Zomato Order Intelligence Platform
 
 A Masai capstone project using synthetic food delivery data.
+
+## Reproduce the data audit
+
+Run from the repository root with Python 3.12.
+
+```sh
+python -m pip install -r requirements.txt
+python data/generate_data.py
+python -m src.splits
+python -m scripts.partA_clean_and_audit
+```
+
+See [the data audit](reports/partA_data_audit.md) for the cleaning counts, training summaries, and statistical tests.
+
+## Data dictionary
+
+All input files are synthetic and separate from any commercial dataset.
+
+| orders.csv column | Definition |
+| --- | --- |
+| order_id | Unique order key after exact duplicates are removed |
+| customer_id | Key into customers.csv |
+| restaurant_id | Key into restaurants.csv |
+| order_ts | Local order timestamp in YYYY-MM-DD HH:MM or DD/MM/YYYY HH:MM |
+| city | Customer city with case, whitespace and Bengaluru/Bangalore variants |
+| items | Basket item count, including deliberately invalid zeros |
+| order_value_inr | Basket amount in Indian rupees, sometimes text such as INR 1,240 |
+| distance_km | Restaurant-to-customer distance, with planted negative and missing entries |
+| prep_time_min | Kitchen preparation time used as a checkout estimate in this exercise |
+| rider_load | Orders assigned to the rider at the scoring snapshot |
+| weather | clear, rain, heavy_rain or the raw missing marker NA |
+| payment_mode | upi, card, cod or wallet |
+| promo_used | Whether a promotion was applied (0/1) |
+| delivery_time_min | Delivery duration in minutes, ETA target |
+| cancelled | Whether the order was cancelled (0/1), cancellation target |
+| refund_issued | Refund outcome (0/1), unavailable at checkout |
+
+| Other source | Columns or keys |
+| --- | --- |
+| restaurants.csv | restaurant_id, cuisine, rating, avg_prep_min and price_tier (1–3) |
+| customers.csv | customer_id, city, monthly_orders, avg_order_value_inr, promo_share and late_night_share |
+| interactions.csv | user_id, restaurant_id and rating (1–5). user_id belongs to a separate panel |
+| tickets.csv | ticket_id, text and category (delivery_delay, refund, wrong_item, payment_failure, food_quality, account) |
+| help_center.json | doc_id and text for 18 fictional policies |
+| golden_set.json | question and expected_doc_id for 16 retrieval questions |
+| anomaly_truth.csv | order_id of each of 120 injected extreme baskets, used only to score the detectors |
+
+The modelling splits add is_value_outlier, a flag based on training IQR fences.
