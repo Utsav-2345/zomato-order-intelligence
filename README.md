@@ -21,6 +21,8 @@ Run `python -m scripts.partB_eta_baseline` after generating the splits.
 The baseline predicts the mean training ETA for every order and reports held-out RMSE in minutes.
 The shared feature code derives checkout-time predictors and keeps outcomes outside the input columns.
 
+Run `python -m scripts.partB_eta` to compare the ETA models and save the chosen pipeline, experiment log, and [evaluation report](reports/partB_eta_model.md).
+
 ## Data dictionary
 
 All input files are synthetic and separate from any commercial dataset.

@@ -1,3 +1,6 @@
+import hashlib
+
+
 def markdown_table(headers, rows):
     def line(values):
         cells = [str(value).replace("|", r"\|").replace("\n", " ") for value in values]
@@ -13,3 +16,7 @@ def frame_table(frame):
 def write_report(path, *sections):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n\n".join(str(s).strip() for s in sections) + "\n", encoding="utf-8")
+
+
+def sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
