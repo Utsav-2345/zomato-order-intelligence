@@ -23,6 +23,11 @@ The shared feature code derives checkout-time predictors and keeps outcomes outs
 
 Run `python -m scripts.partB_eta` to compare the ETA models and save the chosen pipeline, experiment log, and [evaluation report](reports/partB_eta_model.md).
 
+## Cancellation risk
+
+Run `python -m scripts.partB_cancel` to compare classifiers and select a threshold using training out-of-fold probabilities.
+The pipeline and selected threshold are saved under models. See [the cancellation-risk report](reports/partB_cancel_risk.md) for the validation and held-out results.
+
 ## Data dictionary
 
 All input files are synthetic and separate from any commercial dataset.
