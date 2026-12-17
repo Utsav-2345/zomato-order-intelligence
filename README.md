@@ -28,6 +28,12 @@ Run `python -m scripts.partB_eta` to compare the ETA models and save the chosen 
 Run `python -m scripts.partB_cancel` to compare classifiers and select a threshold using training out-of-fold probabilities.
 The pipeline and selected threshold are saved under models. See [the cancellation-risk report](reports/partB_cancel_risk.md) for the validation and held-out results.
 
+## Neural cancellation challenger
+
+Run `python -m scripts.partB_neural` after the cancellation classifier.
+The script trains a weighted MLP, selects its checkpoint on validation precision–recall AUC, and compares held-out performance and cost.
+See [the neural challenger report](reports/partB_neural_challenger.md).
+
 ## Data dictionary
 
 All input files are synthetic and separate from any commercial dataset.
