@@ -34,6 +34,11 @@ Run `python -m scripts.partB_neural` after the cancellation classifier.
 The script trains a weighted MLP, selects its checkpoint on validation precision–recall AUC, and compares held-out performance and cost.
 See [the neural challenger report](reports/partB_neural_challenger.md).
 
+## Customer and basket analysis
+
+Run `python -m scripts.partC_customer_intelligence` to profile customers and compare basket anomaly detectors.
+See [the customer intelligence report](reports/partC_customer_intelligence.md) for clustering, PCA, and anomaly detection results.
+
 ## Data dictionary
 
 All input files are synthetic and separate from any commercial dataset.
