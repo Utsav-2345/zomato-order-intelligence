@@ -39,6 +39,13 @@ See [the neural challenger report](reports/partB_neural_challenger.md).
 Run `python -m scripts.partC_customer_intelligence` to profile customers, compare basket anomaly detectors, and evaluate item-based restaurant recommendations.
 See [the customer intelligence report](reports/partC_customer_intelligence.md) for clustering, PCA, anomaly detection, and recommendation results.
 
+## Support policies
+
+Run `python -m scripts.partD_build_index` to rebuild the Chroma index, then run `python -m scripts.partD_evaluate`.
+The free offline path uses the deterministic language-model stub, normalised TF-IDF vectors and BM25 with reciprocal rank fusion.
+The re-ranking fallback repeats hybrid retrieval. External model downloads were inaccessible from the setup environment.
+See [the support report](reports/partD_support_assistant.md) for the retrieval, refusal and guardrail results.
+
 ## Data dictionary
 
 All input files are synthetic and separate from any commercial dataset.

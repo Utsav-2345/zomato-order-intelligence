@@ -1,0 +1,10 @@
+[
+  {"kind": "near", "question": "Which restaurants deliver breakfast in Jaipur?"},
+  {"kind": "near", "question": "Can I order groceries by subscription?"},
+  {"kind": "near", "question": "How do I add a tip for my rider after delivery?"},
+  {"kind": "near", "question": "Can I schedule an order for next Thursday?"},
+  {"kind": "far", "question": "What is the capital city of France?"},
+  {"kind": "far", "question": "Why does Saturn have rings?"},
+  {"kind": "far", "question": "How do maple trees produce sap?"},
+  {"kind": "far", "question": "Who composed the Moonlight Sonata?"}
+]
