@@ -4,13 +4,15 @@ from scipy.spatial.distance import cdist
 from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
 from sklearn.ensemble import IsolationForest
-from sklearn.metrics import f1_score, precision_score, recall_score
+from sklearn.metrics import f1_score, precision_score, recall_score, root_mean_squared_error
+from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
 from src.cleaning import iqr_fences
 from src.features import load_splits
 from src.paths import DATA, REPORTS, SEED
+from src.recommender import RestaurantRecommender
 from src.reporting import frame_table, write_report
 
 BEHAVIOR = ["monthly_orders", "avg_order_value_inr", "promo_share", "late_night_share"]
@@ -97,12 +99,45 @@ def anomalies():
         f"Here its precision is {rows[0][3]:.3f} and recall is {rows[0][4]:.3f}. The injected separation makes this benchmark easier than everyday abuse detection.",
     ]
 
+
+def recommendations():
+    ratings = pd.read_csv(DATA / "interactions.csv")
+    training, test = train_test_split(ratings, test_size=.2, random_state=SEED)
+    model = RestaurantRecommender().fit(training)
+    predicted = [model.predict(u, i) for u, i in test[["user_id", "restaurant_id"]].itertuples(index=False, name=None)]
+    baseline = root_mean_squared_error(test.rating, np.full(len(test), model.global_mean))
+    score = root_mean_squared_error(test.rating, predicted)
+    present_users, items = ratings.user_id.nunique(), ratings.restaurant_id.nunique()
+    assert not ratings.duplicated(["user_id", "restaurant_id"]).any()
+    sparsity = 1 - len(ratings) / (3000 * items)
+    full = RestaurantRecommender().fit(ratings)
+    lists = [(u, i, restaurant, estimate) for u in (1, 2, 3)
+             for i, (restaurant, estimate) in enumerate(full.recommend(u), 1)]
+    for u, _, i, _ in lists:
+        assert not ((ratings.user_id == u) & (ratings.restaurant_id == i)).any()
+    return score, [
+        "## Item-based recommendations",
+        f"The 3,000-user by {items}-restaurant panel has {len(ratings):,} ratings, {present_users:,} users with a rating "
+        f"and {sparsity:.2%} sparsity. Panel user IDs are independent of customer IDs.",
+        f"On the 20% rating holdout, global mean RMSE is **{baseline:.5f}** and item-based RMSE is **{score:.5f}**. "
+        + ("The personalised fit improves on the mean. " if score < baseline else "The mean has the lower error. ")
+        + "High sparsity limits co-ratings, so the user-average fallback matters.",
+        "The predictor uses up to 10 positively similar rated restaurants, ranked by mean-centred item cosine, "
+        "with smaller restaurant IDs breaking ties. It adds the similarity-weighted mean residual to the user's mean. "
+        "Without positive neighbours it uses the user's mean, or the global training mean for an unseen user.",
+        "The lists below refit on all ratings, exclude restaurants already rated and sort by score rounded to six decimals, then restaurant ID.",
+        frame_table(pd.DataFrame(lists, columns=["User", "Rank", "Restaurant", "Predicted rating"]).assign(
+            **{"Predicted rating": [f"{estimate:.6f}" for _, _, _, estimate in lists]})),
+    ]
+
+
 def main():
     k, segmentation = segments()
     anomaly, detection = anomalies()
+    rmse, recommender = recommendations()
     write_report(REPORTS / "partC_customer_intelligence.md", "# Customer intelligence",
-                 *segmentation, *detection)
-    print(f"Customer segments K={k}. Basket detector {anomaly}.")
+                 *segmentation, *detection, *recommender)
+    print(f"Customer segments K={k}. Basket detector {anomaly}. Item-based RMSE {rmse:.5f}.")
 
 
 if __name__ == "__main__":

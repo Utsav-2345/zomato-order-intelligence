@@ -36,8 +36,8 @@ See [the neural challenger report](reports/partB_neural_challenger.md).
 
 ## Customer and basket analysis
 
-Run `python -m scripts.partC_customer_intelligence` to profile customers and compare basket anomaly detectors.
-See [the customer intelligence report](reports/partC_customer_intelligence.md) for clustering, PCA, and anomaly detection results.
+Run `python -m scripts.partC_customer_intelligence` to profile customers, compare basket anomaly detectors, and evaluate item-based restaurant recommendations.
+See [the customer intelligence report](reports/partC_customer_intelligence.md) for clustering, PCA, anomaly detection, and recommendation results.
 
 ## Data dictionary
 
