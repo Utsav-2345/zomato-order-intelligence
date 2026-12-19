@@ -5,3 +5,4 @@ REPORTS = Path("reports")
 SEED = 42
 MODELS = Path("models")
 EXPERIMENTS = Path("experiments")
+DOCS = Path("docs")

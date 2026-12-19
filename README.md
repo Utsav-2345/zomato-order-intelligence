@@ -65,6 +65,18 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 
 Run `python -m tests.api_checks` for API parity, invalid-input and injection checks.
 
+## Release and monitoring checks
+
+```sh
+python -m scripts.partE_responsible_ai
+python -m mlops.pipeline_gates
+python -m mlops.pipeline_gates --demo-failure
+python -m scripts.partE_verify
+```
+
+The deliberate gate failure exits with status `1`. The verification script runs both gate cases, checks API parity, and measures latency from 200 requests.
+The [responsible AI report](reports/partE_serving_and_responsible_ai.md), [model documentation](docs/decisions.md), and [verification log](docs/verification_log.md) record the results.
+
 ## Data dictionary
 
 All input files are synthetic and separate from any commercial dataset.

@@ -1,6 +1,8 @@
 import json
+import logging
 from contextlib import asynccontextmanager
 from datetime import datetime
+from time import perf_counter
 from typing import Literal
 
 import joblib
@@ -11,6 +13,7 @@ from threadpoolctl import threadpool_limits
 
 from app.retrieval import PolicyIndex, SEARCH_METHODS
 from app.support import CONFIG_PATH, SupportAssistant
+from mlops.monitoring import PredictionMonitor
 from src.features import CATEGORICAL, NUMERIC, RAW_FEATURES, restaurants
 from src.paths import MODELS
 from src.reporting import sha256
@@ -18,6 +21,7 @@ from src.reporting import sha256
 ETA_FILE = MODELS / "eta_pipeline.joblib"
 CANCEL_FILE = MODELS / "cancel_pipeline.joblib"
 CUTOFF_FILE = MODELS / "cancel_threshold.json"
+TRACKED = {"/predict/eta": "eta", "/predict/cancel-risk": "cancel", "/support/ask": "support"}
 
 
 class OrderRequest(BaseModel):
@@ -64,10 +68,32 @@ async def lifespan(application):
         defaults = {"method": SEARCH_METHODS[0], "threshold": .25}
         config = json.loads(CONFIG_PATH.read_text(encoding="utf-8")) if CONFIG_PATH.exists() else defaults
         application.state.support = SupportAssistant(index, **config)
+        application.state.monitor = PredictionMonitor()
         yield
 
 
 app = FastAPI(title="Order Intelligence", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def prediction_log(request: Request, call_next):
+    name = TRACKED.get(request.url.path)
+    if request.method != "POST" or name is None:
+        return await call_next(request)
+    start = perf_counter()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        monitor = request.app.state.monitor
+        version = request.app.state.versions[name]
+        prediction, confidence = getattr(request.state, "observation", (None, None))
+        try:
+            monitor.record(request.url.path, version, prediction, confidence, (perf_counter()-start)*1000, status)
+        except OSError:
+            logging.getLogger(__name__).error("Could not write prediction log", exc_info=False)
 
 
 @app.get("/")
@@ -97,6 +123,9 @@ def info(request: Request):
 def predict_eta(order: OrderRequest, request: Request):
     state = request.app.state
     value = float(state.eta.predict(pd.DataFrame([order.model_dump(mode="json")]))[0])
+    validation_rmse = state.eta.validation_rmse_
+    confidence = max(0., 1 - validation_rmse / max(value, 1.))
+    request.state.observation = value, confidence
     return {"eta_minutes": value, "model_version": state.versions["eta"]}
 
 
@@ -105,10 +134,13 @@ def predict_cancel(order: OrderRequest, request: Request):
     state = request.app.state
     probability = float(state.cancel.predict_proba(pd.DataFrame([order.model_dump(mode="json")]))[0, 1])
     flag = probability >= state.threshold
+    request.state.observation = {"probability": probability, "flag": flag}, probability if flag else 1 - probability
     return {"cancel_probability": probability, "flag": flag, "threshold": state.threshold,
             "model_version": state.versions["cancel"]}
 
 
 @app.post("/support/ask")
 def ask(message: SupportRequest, request: Request):
-    return request.app.state.support.answer(message.question)
+    reply = request.app.state.support.answer(message.question)
+    request.state.observation = {"refused": reply["refused"]}, None
+    return reply

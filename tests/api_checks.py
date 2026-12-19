@@ -1,4 +1,5 @@
 import argparse
+import json
 
 import httpx
 import joblib
@@ -8,8 +9,9 @@ from fastapi.testclient import TestClient
 
 from app.main import CANCEL_FILE, ETA_FILE, OrderRequest, app
 from app.support import REFUSAL
+from mlops.monitoring import LOG_PATH
 from src.features import RAW_FEATURES
-from src.paths import DATA
+from src.paths import DATA, SEED
 
 KNOWN_QUESTION = "What does ZPOL-GC-04 say?"
 
@@ -66,8 +68,37 @@ def check_api(base_url=None):
         assert injection.json()["answer"] == REFUSAL and injection.json()["guardrails"]["blocked"]
         print("Injection refused. API checks passed.")
 
+
+def simulate():
+    rows = complete_orders().sample(100, random_state=SEED)
+    offset = LOG_PATH.stat().st_size if LOG_PATH.exists() else 0
+    with TestClient(app) as client:
+        for _, row in rows.iterrows():
+            payload = request_body(row)
+            for endpoint in ("/predict/eta", "/predict/cancel-risk"):
+                assert client.post(endpoint, json=payload).status_code == 200
+        result = app.state.monitor.snapshot()
+    assert result["predictions"] == 200 and result["errors"] == 0
+    print(json.dumps(result))
+    with LOG_PATH.open("rb") as stream:
+        stream.seek(offset)
+        entries = stream.read().decode("utf-8").splitlines()
+    assert len(entries) == 200
+    for line in entries:
+        entry = json.loads(line)
+        assert set(entry) == {"timestamp", "model_version", "endpoint", "prediction", "confidence",
+                              "latency_ms", "status_code"}
+        assert entry["confidence"] is not None
+    print("\n".join(entries[:20]))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--base-url", help="Test a running service over HTTP instead of using TestClient.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--simulate", action="store_true")
+    mode.add_argument("--base-url", help="Test a running service over HTTP instead of using TestClient.")
     args = parser.parse_args()
-    check_api(args.base_url)
+    if args.simulate:
+        simulate()
+    else:
+        check_api(args.base_url)
