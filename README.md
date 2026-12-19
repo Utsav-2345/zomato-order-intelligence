@@ -46,6 +46,25 @@ The free offline path uses the deterministic language-model stub, normalised TF-
 The re-ranking fallback repeats hybrid retrieval. External model downloads were inaccessible from the setup environment.
 See [the support report](reports/partD_support_assistant.md) for the retrieval, refusal and guardrail results.
 
+## Serve the API
+
+Generate the model files and rebuild the policy index before starting the server.
+
+```sh
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+| Route | Response |
+| --- | --- |
+| GET / | Welcome message |
+| GET /health | Health status |
+| GET /info | Feature lists and model versions |
+| POST /predict/eta | ETA in minutes |
+| POST /predict/cancel-risk | Probability, flag and threshold |
+| POST /support/ask | Policy answer, source IDs and guardrail decisions |
+
+Run `python -m tests.api_checks` for API parity, invalid-input and injection checks.
+
 ## Data dictionary
 
 All input files are synthetic and separate from any commercial dataset.
